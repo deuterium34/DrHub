@@ -1,0 +1,8 @@
+github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
+github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
+github.com/agnivade/levenshtein v1.2.1 h1:EHBY3UOn1gwdy/VbFwgo4cxecRznFk7fKWN1KOX7eoM=
+github.com/agnivade/levenshtein v1.2.1/go.mod h1:QVVI16kDrtSuwcpd0p1+xMC6Z/VfhtCyDIjcwga4/DU=
+github.com/deuterium34/XdX-Arcanum v0.0.0-20260524143551-040246c08609 h1:IK8+AeJga8neHOxMH6p4PoHB4CpE6VHQ49IMFwjbfQU=
+github.com/deuterium34/XdX-Arcanum v0.0.0-20260524143551-040246c08609/go.mod h1:TLtMo6k6DasxF1lGOd7lLJbwIk4EqMokBQQOpn6zS3E=
+github.com/deuterium34/XdX-Arcanum v0.0.0-20260530135318-5f2b57f7033e h1:nvlYPqs0jPdLDYCTgbYcNAVc8UPKOhqAE8Btb1PpaK0=
+github.com/deuterium34/XdX-Arcanum v0.0.0-20260530135318-5f2b57f7033e/go.mod h1:TLtMo6k6DasxF1lGOd7lLJbwIk4EqMokBQQOpn6zS3E=
