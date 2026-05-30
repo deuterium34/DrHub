@@ -17,6 +17,10 @@ func main() {
 		panic(err)
 	}
 
-	hub.Start()
+	err = hub.Start()
+	if err != nil {
+		panic(err)
+	}
+
 	hub.Idle()
 }

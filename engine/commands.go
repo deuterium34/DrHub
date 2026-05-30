@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"strings"
+	"xdx-drhub/config"
 	"xdx-drhub/hubIO"
 
 	"github.com/agnivade/levenshtein"
@@ -20,7 +21,7 @@ func (e *Engine) handleCommand(input string) {
 		go e.clearCmd()
 	case "select", "s":
 		go e.selectCmd(args)
-	case "list", "ls":
+	case "list", "ls", "lst":
 		go e.listCmd()
 	case "current", "c":
 		go e.currentCmd()
@@ -28,6 +29,8 @@ func (e *Engine) handleCommand(input string) {
 		go e.sendFilecmd(args)
 	case "global":
 		go e.globalCmd(args)
+	case "reload":
+		go e.reloadCmd()
 	default:
 		go e.defaultCmd(input)
 	}
@@ -103,7 +106,7 @@ func (e *Engine) exitCmd() {
 	if e.currentConn != nil && e.cfg.Engine.AutoKill {
 		e.sendToAgent("/kill")
 	}
-	e.Stop()
+	e.Stop(ErrStopped)
 }
 
 func (e *Engine) homeCmd() {
@@ -180,4 +183,14 @@ func (e *Engine) globalCmd(args string) {
 
 		e.io.PrintF(hubIO.Hub, "Команда отправлена на %s", name)
 	}
+}
+
+func (e *Engine) reloadCmd() {
+	newCfg, err := config.LoadConfig()
+	if err != nil {
+		e.io.PrintF(hubIO.Hub, "Ошибка при загрузке конфигурации: %s", err)
+		return
+	}
+
+	e.Reload(*newCfg)
 }

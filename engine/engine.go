@@ -4,6 +4,8 @@
 package engine
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -15,6 +17,11 @@ import (
 
 const (
 	AgentCommandPrefix = "/"
+)
+
+var (
+	ErrStopped = errors.New("движок остановлен")
+	ErrReload  = errors.New("движок перезагружен")
 )
 
 type Engine struct {
@@ -36,54 +43,95 @@ func isCommandForAgent(input string) bool {
 	return strings.HasPrefix(input, AgentCommandPrefix)
 }
 
-func NewEngine(listener arcanum.ArcanumListener, io hubIO.HubIO, cfg config.Config) *Engine {
+func NewEngine(io hubIO.HubIO, cfg config.Config) (*Engine, error) {
 	eng := &Engine{
-		listener:    listener,
+		listener:    nil,
 		connections: NewPool(0), // Без TTL
 		cfg:         cfg,
 		CloseCh:     make(chan error, 1),
 		io:          io,
 	}
 
-	return eng
+	return eng, nil
 }
 
-func (e *Engine) Start() {
+func (e *Engine) Start() error {
 	if !e.isRunning.CompareAndSwap(false, true) {
-		return
+		return nil
 	}
+
+	listener, err := arcanum.NewArcanumListener(
+		e.cfg.Arcanum.Addr,
+		e.cfg.Arcanum.ServerName,
+		arcanum.GenerateKey(e.cfg.Arcanum.Secret),
+	)
+	if err != nil {
+		return fmt.Errorf("arcanum.NewArcanumListener: %w", err)
+	}
+
+	e.listener = listener
 
 	go e.acceptLoop()
 	go e.inputLoop()
 
 	e.homePage()
+	return nil
 }
 
-func (e *Engine) Stop() {
+func (e *Engine) Stop(reason error) {
 	if !e.isRunning.CompareAndSwap(true, false) {
 		return
 	}
 
 	e.io.PrintF(hubIO.Hub, "Остановка DrHub...")
-	e.listener.Close()
-
-	for _, conn := range e.connections.store {
-		if c, ok := conn.Value.(arcanum.Arcanum); ok {
-			c.Close()
-		}
+	if e.listener != nil {
+		e.listener.Close()
 	}
 
-	e.connections.Close()
+	if !errors.Is(reason, ErrReload) {
+		for _, conn := range e.connections.store {
+			if c, ok := conn.Value.(arcanum.Arcanum); ok {
+				c.Close()
+			}
+		}
+
+		e.connections.Close()
+	}
 
 	select {
 	case <-e.CloseCh:
 	default:
 	}
-	e.CloseCh <- nil
+	e.CloseCh <- reason
+}
+
+func (e *Engine) Reload(cfg config.Config) {
+	e.Stop(ErrReload)
+
+	e.cfg = cfg
+
+	e.Start()
 }
 
 func (e *Engine) Idle() {
-	<-e.CloseCh
+	for {
+		ch := e.CloseCh
+		for reason := range ch {
+			if reason == ErrStopped {
+				return
+			}
+
+			if reason == ErrReload {
+				e.mu.Lock()
+				// recreate the channel only if it hasn't been changed concurrently
+				if e.CloseCh == ch {
+					e.CloseCh = make(chan error, 1)
+				}
+				e.mu.Unlock()
+				break
+			}
+		}
+	}
 }
 
 func (e *Engine) acceptHandle() {
